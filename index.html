@@ -1,0 +1,1910 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI-Director MVP</title>
+  <link rel="icon" type="image/jpeg" href="./director.jpg" />
+  <style>
+    :root {
+      --bg: #e9f1fb;
+      --panel: rgba(255,255,255,0.90);
+      --panel-strong: rgba(255,255,255,0.97);
+      --ink: #10233b;
+      --sub: #59708c;
+      --line: rgba(16,35,59,0.10);
+      --accent: #245d9c;
+      --accent-2: #173f71;
+      --chip: rgba(36,93,156,0.10);
+      --ok: #246f48;
+      --warn: #245d9c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "PingFang SC", "Microsoft YaHei", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 0 0, rgba(36,93,156,0.18), transparent 24%),
+        radial-gradient(circle at 100% 0, rgba(71,126,189,0.12), transparent 22%),
+        linear-gradient(180deg, #f7fbff 0%, var(--bg) 100%);
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(247, 251, 255, 0.90);
+      border-bottom: 1px solid rgba(16,35,59,0.10);
+      padding: 14px 18px 12px;
+    }
+    .topbar-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .brandline {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(16,35,59,0.08);
+      box-shadow: 0 10px 24px rgba(18,49,84,0.16);
+      background: rgba(255,255,255,0.96);
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.04em;
+      text-align: center;
+    }
+    .meta {
+      display: none;
+    }
+    .nav-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .step-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .step-btn {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-strong);
+      color: var(--ink);
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    .step-btn:hover { transform: translateY(-1px); }
+    .step-btn.active {
+      border-color: rgba(36,93,156,0.28);
+      box-shadow: 0 0 0 2px rgba(36,93,156,0.12);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,248,255,0.98));
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(36,93,156,0.10);
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 8px;
+      flex: 0 0 auto;
+    }
+    .step-btn.active .step-num {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .step-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 0;
+    }
+    .step-desc {
+      display: none;
+    }
+    .page {
+      display: none;
+      padding: 18px;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+      align-items: start;
+    }
+    #step4.page {
+      grid-template-columns: minmax(0, 0.88fr) minmax(360px, 1.12fr);
+    }
+    .page.active { display: grid; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(18,49,84,0.12);
+      min-height: 0;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .section-sub {
+      color: var(--sub);
+      font-size: 13px;
+      margin: 0 0 12px;
+      line-height: 1.45;
+    }
+    .hero-video,
+    .final-video {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #000;
+      display: block;
+    }
+    .hero-video { max-height: 52vh; }
+    .final-video { max-height: 46vh; }
+    .step4-video { max-height: 28vh; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.95);
+      padding: 12px;
+    }
+    .stat .k {
+      font-size: 12px;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .stat .v {
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .notice {
+      border-radius: 14px;
+      border: 1px solid rgba(36,93,156,0.18);
+      background: rgba(239,247,255,0.95);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #2d4d72;
+      line-height: 1.5;
+    }
+    .notice.ok {
+      border-color: rgba(36,111,72,0.18);
+      background: rgba(241,251,247,0.96);
+      color: var(--ok);
+    }
+    .notice.warn {
+      border-color: rgba(60,118,186,0.22);
+      background: rgba(234,243,255,0.96);
+      color: var(--warn);
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .uploader {
+      border: 1px dashed rgba(36,93,156,0.24);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.92);
+      padding: 14px;
+    }
+    .uploader label {
+      display: block;
+      font-size: 12px;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .uploader input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(36,93,156,0.18);
+      background: rgba(255,255,255,0.98);
+    }
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+    .action-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+    }
+    .action-btn.secondary {
+      background: linear-gradient(135deg, #4a88c9, #245d9c);
+    }
+    .action-btn:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 72vh;
+      overflow: auto;
+      padding-right: 2px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.96);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #36506f;
+      background: #f3f8fe;
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      background: rgba(36,93,156,0.10);
+      border: 1px solid rgba(36,93,156,0.16);
+      color: #315372;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .kv {
+      border: 1px dashed rgba(36,93,156,0.18);
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 10px;
+    }
+    .kv .k {
+      font-size: 12px;
+      color: var(--sub);
+      margin-bottom: 4px;
+    }
+    .kv .v {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .segment-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .preview-block {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #0f1824;
+      overflow: hidden;
+      max-width: 280px;
+    }
+    .segment-media-row {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(240px, 0.9fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .segment-media-row .preview-block {
+      margin-top: 0;
+      max-width: none;
+    }
+    .risk-card {
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 214px;
+    }
+    .risk-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .risk-tag {
+      background: rgba(36,93,156,0.10);
+      border: 1px solid rgba(36,93,156,0.18);
+      color: #315372;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .template-score-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .template-score-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(36,93,156,0.18);
+      background: rgba(255,255,255,0.96);
+      color: #173f71;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: default;
+    }
+    .template-score-tip {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: calc(100% + 8px);
+      width: min(360px, 70vw);
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(16,35,59,0.14);
+      background: rgba(255,255,255,0.99);
+      box-shadow: 0 16px 36px rgba(16,35,59,0.16);
+      color: #17324f;
+      z-index: 20;
+      line-height: 1.45;
+      white-space: normal;
+    }
+    .template-score-pill:hover .template-score-tip {
+      display: block;
+    }
+    .template-score-tip .tip-title {
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #10233b;
+    }
+    .template-score-tip .tip-line {
+      font-size: 12px;
+      color: #315372;
+      margin-top: 2px;
+    }
+    .formula-line {
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #29496a;
+    }
+    .formula-key {
+      color: #10233b;
+      font-weight: 700;
+    }
+    .formula-weight {
+      color: #8f4a14;
+      font-weight: 800;
+    }
+    .formula-value {
+      color: #1f6c45;
+      font-weight: 800;
+    }
+    .formula-contrib {
+      color: #245d9c;
+      font-weight: 800;
+    }
+    .formula-note {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #6a8098;
+      line-height: 1.4;
+    }
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(255,255,255,0.94);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .preview-video {
+      width: 100%;
+      display: block;
+      height: 156px;
+      object-fit: cover;
+      background: #000;
+      cursor: pointer;
+    }
+    .preview-empty {
+      padding: 14px;
+      font-size: 12px;
+      color: #d9e7f6;
+      text-align: center;
+      background: #213447;
+    }
+    .thumbs {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .thumbs img {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    .trace {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .trace-item {
+      border-left: 3px solid rgba(36,93,156,0.35);
+      background: rgba(255,255,255,0.96);
+      border-radius: 0 14px 14px 0;
+      padding: 12px 14px;
+    }
+    .trace-item h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+    .trace-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #314d69;
+    }
+    .score-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.96);
+    }
+    .score-card.recommended {
+      border-color: rgba(36,93,156,0.28);
+      box-shadow: 0 0 0 2px rgba(36,93,156,0.12);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,248,255,0.98));
+    }
+    .score-badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .table th, .table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .table th {
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(236,244,253,0.88);
+      position: sticky;
+      top: 0;
+    }
+    .segment-ranking-wrap {
+      max-height: 68vh;
+    }
+    .template-select {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .template-pill {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.96);
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .template-pill.active {
+      border-color: rgba(36,93,156,0.32);
+      box-shadow: 0 0 0 2px rgba(36,93,156,0.12);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,248,255,0.98));
+    }
+    .timeline-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.96);
+      padding: 14px;
+    }
+    .timeline-scale {
+      position: relative;
+      height: 20px;
+      color: var(--sub);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+    .timeline-scale .scale-left { position: absolute; left: 0; top: 0; }
+    .timeline-scale .scale-right { position: absolute; right: 0; top: 0; }
+    .source-track,
+    .sequence-track {
+      position: relative;
+      border-radius: 12px;
+      background: rgba(36,93,156,0.12);
+      min-height: 44px;
+      overflow: hidden;
+    }
+    .sequence-track { margin-top: 14px; }
+    .audio-track {
+      position: relative;
+      margin-top: 8px;
+      height: 52px;
+      border-radius: 12px;
+      border: 1px solid rgba(16,35,59,0.08);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.95), rgba(241,246,252,0.98));
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      padding: 6px 8px;
+      overflow: hidden;
+    }
+    .audio-bars {
+      position: absolute;
+      inset: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+    }
+    .audio-track.output {
+      background: linear-gradient(180deg, rgba(241,251,247,0.98), rgba(232,245,238,0.98));
+    }
+    .audio-bar {
+      flex: 1 1 0;
+      align-self: center;
+      border-radius: 999px;
+      min-width: 2px;
+      background: rgba(36,93,156,0.72);
+      opacity: 0.88;
+    }
+    .audio-track.output .audio-bar {
+      background: rgba(36,111,72,0.82);
+    }
+    .audio-fade-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      background: linear-gradient(90deg, rgba(245,184,82,0.10), rgba(245,184,82,0.36));
+      border-left: 1px dashed rgba(160,89,34,0.45);
+      pointer-events: none;
+    }
+    .audio-track-empty {
+      margin-top: 8px;
+      border-radius: 12px;
+      border: 1px dashed rgba(16,35,59,0.14);
+      background: rgba(250,252,255,0.98);
+      color: var(--sub);
+      font-size: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .audio-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--sub);
+      font-size: 11px;
+      margin-top: 6px;
+    }
+    .timeline-bar {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(36,93,156,0.92), rgba(23,63,113,0.92));
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 8px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(23,63,113,0.18);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .sequence-bar {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(36,111,72,0.9), rgba(21,73,46,0.88));
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 8px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .edl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 72vh;
+      overflow: auto;
+    }
+    .edl-node {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.98);
+    }
+    .edl-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .edl-grid .kv {
+      margin-top: 0;
+      padding: 8px 9px;
+    }
+    .edl-grid .kv .k {
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .edl-grid .kv .v {
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .edl-summary {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #304a67;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 18, 33, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      width: min(960px, 100%);
+      background: rgba(10, 22, 37, 0.96);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+    }
+    .lightbox-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 14px;
+      color: #e7f1fb;
+      font-size: 13px;
+      background: rgba(255,255,255,0.04);
+    }
+    .lightbox-video {
+      width: 100%;
+      max-height: 78vh;
+      background: #000;
+      display: block;
+    }
+    .close-btn {
+      border: 0;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    @media (max-width: 1180px) {
+      .page { grid-template-columns: 1fr; }
+      .edl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .step-nav { grid-template-columns: 1fr 1fr; }
+      .toolbar, .template-select, .grid, .edl-grid, .split { grid-template-columns: 1fr; }
+      .segment-media-row { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+  <div id="lightbox" class="lightbox">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <span id="lightboxTitle">Preview</span>
+        <button id="lightboxClose" class="close-btn">关闭</button>
+      </div>
+      <video id="lightboxVideo" class="lightbox-video" controls preload="metadata"></video>
+    </div>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="brandline">
+            <img class="brand-logo" src="./director.jpg" alt="AI-Director Logo" />
+            <h1 class="title">AI-Director MVP</h1>
+          </div>
+          <div id="metaLine" class="meta">加载中...</div>
+        </div>
+      </div>
+      <div class="nav-wrap">
+        <div id="stepNav" class="step-nav"></div>
+      </div>
+    </header>
+
+    <main>
+      <section id="loader" class="page active" style="display:grid;grid-template-columns:1fr;">
+        <div class="panel">
+          <div class="section-title">加载本地结果包</div>
+          <div class="section-sub">上传原始视频文件和结果 zip 包。zip 内至少应包含 `editor_index.json` 或 `index.json`，以及 3 个模板视频；若包含 `edl.json`、`frames`、`highlight_clips`，页面会展示得更完整。</div>
+          <div class="toolbar">
+            <div class="uploader">
+              <label for="sourceVideoInput">原始视频文件</label>
+              <input id="sourceVideoInput" type="file" accept="video/*" />
+            </div>
+            <div class="uploader">
+              <label for="resultZipInput">结果 Zip 包</label>
+              <input id="resultZipInput" type="file" accept=".zip,application/zip" />
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="loadBtn" class="action-btn">加载结果</button>
+            <button id="resetBtn" class="action-btn secondary">重置</button>
+          </div>
+          <div id="loadStatus" class="notice warn" style="margin-top:12px;">公网静态版不提供在线 embedding 检索。Step 2 仅展示数据库归档信息与封存说明。</div>
+        </div>
+      </section>
+      <section id="step1" class="page"></section>
+      <section id="step2" class="page"></section>
+      <section id="step3" class="page"></section>
+      <section id="step4" class="page"></section>
+    </main>
+  </div>
+
+  <script>
+    const STEP_DEFS = [
+      { id: 1, key: 'step1', title: 'Step 1', name: '分段理解与高光' },
+      { id: 2, key: 'step2', title: 'Step 2', name: 'Embedding 封存展示' },
+      { id: 3, key: 'step3', title: 'Step 3', name: '骨架分析与决策' },
+      { id: 4, key: 'step4', title: 'Step 4', name: '剪辑合成与 EDL' },
+    ];
+
+    const state = {
+      bundle: null,
+      step: 1,
+      templateId: '',
+      zip: null,
+      zipEntries: [],
+      objectUrlCache: new Map(),
+      sourceVideoFile: null,
+      sourceVideoUrl: '',
+      detachLightboxLoop: null,
+    };
+
+    const stepNav = document.getElementById('stepNav');
+    const metaLine = document.getElementById('metaLine');
+    const sourceVideoInput = document.getElementById('sourceVideoInput');
+    const resultZipInput = document.getElementById('resultZipInput');
+    const loadBtn = document.getElementById('loadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const loadStatus = document.getElementById('loadStatus');
+    const loaderPage = document.getElementById('loader');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxVideo = document.getElementById('lightboxVideo');
+    const lightboxTitle = document.getElementById('lightboxTitle');
+    const lightboxClose = document.getElementById('lightboxClose');
+
+    function fmtSec(sec) {
+      const s = Math.max(0, Number(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = (s % 60).toFixed(2).padStart(5, '0');
+      if (h <= 0) return `${String(m).padStart(2, '0')}:${rem}`;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${rem}`;
+    }
+
+    function redactModelNames(text) {
+      let out = String(text || '');
+      const fromCodes = (codes) => String.fromCharCode(...codes);
+      const patterns = [
+        new RegExp(`${fromCodes([113,119,101,110])}(?:[\s_-]*\d+(?:\.\d+)?)?(?:[\s_-]*${fromCodes([118,108])})?(?:[\s_-]*${fromCodes([101,109,98,101,100,100,105,110,103])})?`, 'ig'),
+        new RegExp(`${fromCodes([103,101,109,105,110,105])}(?:[\s_-]*\d+(?:\.\d+)?)?(?:[\s_-]*${fromCodes([101,109,98,101,100,100,105,110,103])})?`, 'ig'),
+        new RegExp(`${fromCodes([97,99,101])}[\s_-]*${fromCodes([115,116,101,112])}`, 'ig'),
+        new RegExp(fromCodes([115,116,101,112,99,97,115,116]), 'ig'),
+        new RegExp(`${fromCodes([99,108,97,117,100,101])}(?:[\s_-]*\d+(?:\.\d+)?)?`, 'ig'),
+        new RegExp(`${fromCodes([103,112,116])}[\s_-]*\d+(?:\.\d+)?(?:[\s_-]*(?:${fromCodes([109,105,110,105])}|${fromCodes([110,97,110,111])}|${fromCodes([116,117,114,98,111])}))?`, 'ig'),
+        new RegExp(fromCodes([111,112,101,110,97,105]), 'ig'),
+      ];
+      patterns.forEach((pattern) => {
+        out = out.replace(pattern, '[hidden]');
+      });
+      return out;
+    }
+
+    function esc(text) {
+      return redactModelNames(text).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+    }
+
+    function safeArray(v) {
+      return Array.isArray(v) ? v : [];
+    }
+
+    function normalizePath(p) {
+      return String(p || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^\.\//, '');
+    }
+
+    function basename(p) {
+      const norm = normalizePath(p);
+      const parts = norm.split('/').filter(Boolean);
+      return parts[parts.length - 1] || norm;
+    }
+
+    function pathSuffixes(rawPath) {
+      const parts = normalizePath(rawPath).split('/').filter(Boolean);
+      const out = new Set();
+      for (let i = 1; i <= Math.min(parts.length, 5); i += 1) {
+        out.add(parts.slice(-i).join('/'));
+      }
+      if (parts.length) out.add(parts[parts.length - 1]);
+      return [...out];
+    }
+
+    function revokeObjectUrls() {
+      for (const url of state.objectUrlCache.values()) URL.revokeObjectURL(url);
+      state.objectUrlCache.clear();
+      if (state.sourceVideoUrl) URL.revokeObjectURL(state.sourceVideoUrl);
+      state.sourceVideoUrl = '';
+    }
+
+    async function objectUrlForEntry(entry) {
+      if (!entry) return '';
+      if (state.objectUrlCache.has(entry.name)) return state.objectUrlCache.get(entry.name);
+      const blob = await entry.async('blob');
+      const url = URL.createObjectURL(blob);
+      state.objectUrlCache.set(entry.name, url);
+      return url;
+    }
+
+    function findZipEntry(rawPath, extraCandidates = []) {
+      if (!state.zipEntries.length) return null;
+      const candidates = new Set([...pathSuffixes(rawPath), ...extraCandidates.map(normalizePath)]);
+      for (const cand of candidates) {
+        const exact = state.zipEntries.find((row) => row.norm === cand);
+        if (exact) return exact.entry;
+      }
+      for (const cand of candidates) {
+        const suffix = state.zipEntries.find((row) => row.norm.endsWith(cand));
+        if (suffix) return suffix.entry;
+      }
+      const rawBase = basename(rawPath);
+      if (rawBase) {
+        const byBase = state.zipEntries.find((row) => basename(row.norm) === rawBase);
+        if (byBase) return byBase.entry;
+      }
+      return null;
+    }
+
+    async function loadJsonEntry(rawPath, extraCandidates = []) {
+      const entry = findZipEntry(rawPath, extraCandidates);
+      if (!entry) return null;
+      const text = await entry.async('string');
+      return JSON.parse(text);
+    }
+
+    async function findIndexJson() {
+      const preferred = [
+        'editor_index.json',
+        'index.json',
+        'index_full/editor_index.json',
+        'index_full/index.json',
+      ];
+      for (const p of preferred) {
+        const entry = findZipEntry(p, [p]);
+        if (entry) return JSON.parse(await entry.async('string'));
+      }
+      throw new Error('Zip 包中未找到 editor_index.json 或 index.json');
+    }
+
+    function getRecommendedTemplateId() {
+      return String((((state.bundle || {}).template_renderings || {}).recommended_template_id) || '');
+    }
+
+    function fallbackEditorMvp(seg) {
+      const ph = seg.primary_highlight || {};
+      const midpointLocal = Number(ph.local_start_s != null && ph.local_end_s != null
+        ? (Number(ph.local_start_s || 0) + Number(ph.local_end_s || 0)) / 2
+        : ((seg.semantic_center || {}).time_s || ((Number(seg.local_end_s || 0) - Number(seg.local_start_s || 0)) / 2)));
+      const globalStart = Number(seg.global_start_s || 0);
+      const highlightScore = Number(ph.score != null ? ph.score : ph.raw_model_score != null ? ph.raw_model_score : 0);
+      const subjects = safeArray(seg.subjects);
+      const objects = safeArray(seg.objects);
+      return {
+        seg_id: seg.segment_id || '',
+        primary_subject: subjects[0] || objects[0] || '',
+        shot_size_mvp: seg.shot_size || '',
+        shot_size_source: seg.shot_size || '',
+        mood_tags: safeArray(seg.emotion_tags),
+        quality_sev: 0,
+        total_score: Math.round(highlightScore * 10),
+        action_peak_s: midpointLocal,
+        action_peak_global_s: Number((globalStart + midpointLocal).toFixed(3)),
+        action_peak_reason: ph.reason || ((seg.semantic_center || {}).reason) || '',
+        highlight_score: highlightScore,
+        highlight_reason: ph.reason || '',
+        highlight_title: ph.title || '',
+      };
+    }
+
+    function inferTemplateOutputs(templateRenderings, segmentMap) {
+      const fromScores = safeArray(templateRenderings.scores).map((row) => String(row.template_id || '')).filter(Boolean);
+      const fromAnalysis = safeArray(((templateRenderings.analysis || {}).template_scores)).map((row) => String(row.template_id || '')).filter(Boolean);
+      const ids = [...new Set([...fromScores, ...fromAnalysis, 'MVP-01', 'MVP-02', 'MVP-03'])];
+      return ids.map((templateId) => {
+        const lower = templateId.toLowerCase();
+        const videoEntry = findZipEntry('', [
+          `template_outputs/${lower}/${lower}.mp4`,
+          `${lower}/${lower}.mp4`,
+          `${lower}.mp4`,
+        ]);
+        const edlEntry = findZipEntry('', [
+          `template_outputs/${lower}/edl.json`,
+          `${lower}/edl.json`,
+          `edl-${lower}.json`,
+        ]);
+        return { template_id: templateId, label: templateId, _videoEntry: videoEntry, _edlEntry: edlEntry };
+      }).filter((row) => row._videoEntry || row._edlEntry);
+    }
+
+    function setStep(stepId) {
+      state.step = Math.max(1, Math.min(4, Number(stepId || 1)));
+      loaderPage.classList.remove('active');
+      loaderPage.style.display = 'none';
+      document.querySelectorAll('.page').forEach((el) => {
+        if (el.id === 'loader') return;
+        el.classList.toggle('active', el.id === `step${state.step}`);
+      });
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.step || 0) === state.step);
+      });
+    }
+
+    function renderStepNav() {
+      stepNav.innerHTML = '';
+      for (const step of STEP_DEFS) {
+        const btn = document.createElement('button');
+        btn.className = 'step-btn';
+        btn.dataset.step = String(step.id);
+        btn.innerHTML = `
+          <div style="display:flex;align-items:center;">
+            <div class="step-num">${step.id}</div>
+            <div class="step-name">${esc(step.title)} · ${esc(step.name)}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => setStep(step.id));
+        stepNav.appendChild(btn);
+      }
+    }
+
+    function bindLoopRange(video, start, end, autoplay) {
+      const loopStart = Math.max(0, Number(start || 0));
+      const loopEnd = Math.max(loopStart, Number(end || 0));
+      const resetToStart = () => {
+        try { video.currentTime = loopStart; } catch (_) {}
+      };
+      const onLoaded = () => {
+        resetToStart();
+        if (autoplay) video.play().catch(() => {});
+      };
+      const onTimeUpdate = () => {
+        if (Number.isFinite(loopEnd) && loopEnd > loopStart && video.currentTime >= loopEnd - 0.05) {
+          resetToStart();
+          if (autoplay) video.play().catch(() => {});
+        }
+      };
+      const onEnded = () => {
+        resetToStart();
+        if (autoplay) video.play().catch(() => {});
+      };
+      video.addEventListener('loadedmetadata', onLoaded);
+      video.addEventListener('timeupdate', onTimeUpdate);
+      video.addEventListener('ended', onEnded);
+      return () => {
+        video.removeEventListener('loadedmetadata', onLoaded);
+        video.removeEventListener('timeupdate', onTimeUpdate);
+        video.removeEventListener('ended', onEnded);
+      };
+    }
+
+    function openLightbox(src, title, loopStart, loopEnd) {
+      if (state.detachLightboxLoop) {
+        state.detachLightboxLoop();
+        state.detachLightboxLoop = null;
+      }
+      lightboxTitle.textContent = title || 'Preview';
+      lightboxVideo.src = src || '';
+      lightbox.classList.add('open');
+      state.detachLightboxLoop = bindLoopRange(lightboxVideo, loopStart, loopEnd, true);
+      lightboxVideo.load();
+    }
+
+    function closeLightbox() {
+      if (state.detachLightboxLoop) {
+        state.detachLightboxLoop();
+        state.detachLightboxLoop = null;
+      }
+      lightbox.classList.remove('open');
+      lightboxVideo.pause();
+      lightboxVideo.removeAttribute('src');
+      lightboxVideo.load();
+    }
+
+    function jumpToSource(sec, selector = '#step1SourcePlayer') {
+      const video = document.querySelector(selector);
+      if (!video || !video.src) return;
+      video.currentTime = Math.max(0, Number(sec || 0));
+      video.play().catch(() => {});
+    }
+
+    function buildAnalysisTrace(segments, templateScores) {
+      const usable = segments.filter((s) => Number(((s.editor_mvp || {}).quality_sev) || 3) < 3);
+      const avgTotal = usable.length
+        ? usable.reduce((acc, s) => acc + Number(((s.editor_mvp || {}).total_score) || 0), 0) / usable.length
+        : 0;
+      const wideCount = usable.filter((s) => String(((s.editor_mvp || {}).shot_size_mvp) || '').toLowerCase().includes('wide')).length;
+      const closeCount = usable.filter((s) => String(((s.editor_mvp || {}).shot_size_mvp) || '').toLowerCase().includes('close')).length;
+      const subjectPreview = usable
+        .map((s) => String(((s.editor_mvp || {}).primary_subject) || ''))
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(' / ') || '未知主体 / unknown subject';
+      const recommendation = templateScores[0] || {};
+      const trace = [
+        {
+          title: '素材盘点 / Footage Inventory',
+          detail: `共读取 ${segments.length} 个片段，其中 ${usable.length} 个片段进入可剪辑候选。平均总分 ${avgTotal.toFixed(1)}。`,
+        },
+        {
+          title: '内容观察 / Content Signal',
+          detail: `主体线索集中在 ${subjectPreview}。近景倾向 ${closeCount} 段，宽景倾向 ${wideCount} 段，说明素材同时包含叙事主体和环境镜头。`,
+        },
+      ];
+      safeArray(templateScores).forEach((row) => {
+        trace.push({
+          title: `${row.template_id || ''} 评分 / Score`,
+          detail: `得分 ${row.score}，原因：${row.reason || row.why_fit || ''}`,
+        });
+      });
+      if (recommendation.template_id) {
+        trace.push({
+          title: '最终推荐 / Recommendation',
+          detail: `推荐 ${recommendation.template_id} ${recommendation.label || ''}，因为它在当前规则下得分最高，且与素材结构最匹配。`,
+        });
+      }
+      return trace;
+    }
+
+    function loadEdlDetails(payload, segmentMap) {
+      if (!payload || !safeArray(payload.nodes).length) return { available: false, nodes: [] };
+      const nodes = [];
+      safeArray(payload.nodes).forEach((node, idx) => {
+        const seg = segmentMap[String(node.segment_id || '')] || {};
+        const segGlobalStart = Number(seg.global_start_s || 0);
+        const localIn = Number(node.local_in_s || 0);
+        const localOut = Number(node.local_out_s || localIn);
+        nodes.push({
+          ...node,
+          index: idx + 1,
+          source_global_in_s: Number((segGlobalStart + localIn).toFixed(3)),
+          source_global_out_s: Number((segGlobalStart + localOut).toFixed(3)),
+          summary: seg.summary || '',
+          primary_subject: ((seg.editor_mvp || {}).primary_subject) || '',
+        });
+      });
+      return { available: true, nodes };
+    }
+
+    async function buildAudioWaveformFromUrl(url, bins = 120) {
+      if (!url) return {};
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return {};
+      let ctx = null;
+      try {
+        const resp = await fetch(url);
+        const buffer = await resp.arrayBuffer();
+        ctx = new AudioCtx();
+        const audioBuffer = await ctx.decodeAudioData(buffer.slice(0));
+        const duration = Number(audioBuffer.duration || 0);
+        const channels = Number(audioBuffer.numberOfChannels || 0);
+        const length = Number(audioBuffer.length || 0);
+        if (!duration || !channels || !length) return {};
+        const channelData = [];
+        for (let c = 0; c < channels; c += 1) channelData.push(audioBuffer.getChannelData(c));
+        const outBins = [];
+        for (let idx = 0; idx < bins; idx += 1) {
+          const start = Math.floor(length * idx / bins);
+          const end = Math.max(start + 1, Math.floor(length * (idx + 1) / bins));
+          let peak = 0;
+          for (let i = start; i < end; i += 1) {
+            let mixed = 0;
+            for (let c = 0; c < channels; c += 1) mixed += channelData[c][i] || 0;
+            mixed /= channels;
+            const mag = Math.abs(mixed);
+            if (mag > peak) peak = mag;
+          }
+          outBins.push(Number(peak.toFixed(4)));
+        }
+        return {
+          bins: outBins,
+          duration_s: Number(duration.toFixed(3)),
+        };
+      } catch (err) {
+        return {};
+      } finally {
+        if (ctx && typeof ctx.close === 'function') {
+          try { await ctx.close(); } catch (err) { /* noop */ }
+        }
+      }
+    }
+
+    async function buildBundle(indexObj) {
+      state.sourceVideoUrl = URL.createObjectURL(state.sourceVideoFile);
+      const templateMatchAnalysis = await loadJsonEntry('template_outputs/template_match_analysis.json', [
+        'template_match_analysis.json',
+        'template_outputs/template_match_analysis.json',
+      ]);
+      const templateScoresJson = await loadJsonEntry('template_outputs/template_scores.json', [
+        'template_scores.json',
+        'template_outputs/template_scores.json',
+      ]);
+      const templateRenderingsSeed = { ...(indexObj.template_renderings || {}) };
+      const segmentTemplateScoresMap = templateRenderingsSeed.segment_template_scores || {};
+      const segments = [];
+      for (const seg of safeArray(indexObj.segments)) {
+        const frameUrls = [];
+        for (const framePath of safeArray(seg.frame_paths)) {
+          const entry = findZipEntry(framePath);
+          if (entry) frameUrls.push(await objectUrlForEntry(entry));
+        }
+        const segId = String(seg.segment_id || '');
+        const highlightWindows = safeArray(seg.highlight_windows);
+        const primaryHighlight = seg.primary_highlight || highlightWindows[0] || null;
+        const enrichedSeg = {
+          ...seg,
+          frame_urls: frameUrls,
+          primary_highlight: primaryHighlight,
+          template_segment_scores: segmentTemplateScoresMap[segId] || {},
+          source_video_url: state.sourceVideoUrl,
+        };
+        segments.push({
+          ...enrichedSeg,
+          editor_mvp: seg.editor_mvp || fallbackEditorMvp(enrichedSeg),
+        });
+      }
+
+      const segmentMap = Object.fromEntries(segments.map((seg) => [String(seg.segment_id || ''), seg]));
+      const templateRenderings = templateRenderingsSeed;
+      if (templateMatchAnalysis && typeof templateMatchAnalysis === 'object') {
+        templateRenderings.analysis = templateMatchAnalysis;
+      }
+      if (!safeArray(templateRenderings.scores).length) {
+        if (safeArray(templateScoresJson).length) {
+          templateRenderings.scores = templateScoresJson;
+        } else if (safeArray((templateMatchAnalysis || {}).template_scores).length) {
+          templateRenderings.scores = safeArray(templateMatchAnalysis.template_scores).map((row) => ({
+            template_id: row.template_id,
+            label: row.label || row.template_id,
+            score: row.score,
+            reason: row.why_fit || row.reason || '',
+            why_fit: row.why_fit || row.reason || '',
+            strengths: row.strengths || [],
+            risks: row.risks || [],
+            candidate_segments: row.candidate_segments || [],
+            segment_reasoning: row.segment_reasoning || [],
+          }));
+        }
+      }
+      if (!templateRenderings.recommended_template_id) {
+        templateRenderings.recommended_template_id = ((templateMatchAnalysis || {}).recommendation || {}).recommended_template_id
+          || ((safeArray(templateRenderings.scores)[0] || {}).template_id)
+          || '';
+      }
+      const outputs = [];
+      const rawOutputs = safeArray(templateRenderings.outputs).length ? safeArray(templateRenderings.outputs) : inferTemplateOutputs(templateRenderings, segmentMap);
+      for (const out of rawOutputs) {
+        const templateId = String(out.template_id || '');
+        const videoEntry = findZipEntry(out.video_path, [
+          `${templateId.toLowerCase()}.mp4`,
+          `template_outputs/${templateId.toLowerCase()}/${templateId.toLowerCase()}.mp4`,
+        ]) || out._videoEntry || null;
+        const edlEntry = findZipEntry(out.edl_path, [
+          `template_outputs/${templateId.toLowerCase()}/edl.json`,
+          `${templateId.toLowerCase()}/edl.json`,
+        ]) || out._edlEntry || null;
+        const videoUrl = videoEntry ? await objectUrlForEntry(videoEntry) : '';
+        const edlPayload = edlEntry ? JSON.parse(await edlEntry.async('string')) : null;
+        const edl = loadEdlDetails(edlPayload, segmentMap);
+        outputs.push({
+          ...out,
+          label: out.label || (safeArray(templateRenderings.scores).find((row) => String(row.template_id || '') === templateId) || {}).label || templateId,
+          video_url: videoUrl,
+          audio_waveform: await buildAudioWaveformFromUrl(videoUrl),
+          duration_s: out.duration_s != null ? out.duration_s : safeArray(edl.nodes).reduce((acc, node) => acc + Number(node.duration_s || 0), 0),
+          node_count: out.node_count != null ? out.node_count : safeArray(edl.nodes).length,
+          edl,
+        });
+      }
+      templateRenderings.outputs = outputs;
+
+      return {
+        index_path: 'local-zip-package',
+        run_dir: 'local-zip-package',
+        schema_version: indexObj.schema_version,
+        source_schema_version: indexObj.source_schema_version,
+        video: {
+          ...(indexObj.video || {}),
+          resolved_path: state.sourceVideoFile.name,
+          media_url: state.sourceVideoUrl,
+        },
+        segments,
+        stats: indexObj.stats || {},
+        scene_cuts_s: indexObj.scene_cuts_s || [],
+        config: indexObj.config || {},
+        rmdb_highlights: indexObj.rmdb_highlights || [],
+        model_highlights: indexObj.model_highlights || [],
+        template_renderings: templateRenderings,
+        embeddings: {
+          archived: true,
+          available: !!(templateRenderings.embedding_db_path || ''),
+          resolved_path: templateRenderings.embedding_db_path || '',
+          metadata: {},
+          row_count: 0,
+          rows: [],
+        },
+        analysis_trace: buildAnalysisTrace(segments, templateRenderings.scores || []),
+      };
+    }
+
+    function renderStep1() {
+      const root = document.getElementById('step1');
+      const bundle = state.bundle || {};
+      const video = bundle.video || {};
+      const segs = safeArray(bundle.segments);
+      const hasHighlights = segs.some((seg) => !!seg.primary_highlight);
+      const step1Notice = hasHighlights
+        ? `<div class="notice ok">当前结果包的高光窗口已经进入索引，可直接在小窗和大窗中循环预览对应时段。</div>`
+        : `<div class="notice warn">当前结果包中没有可用高光窗口，说明这轮索引还没有写入高光片段结果。</div>`;
+      root.innerHTML = `
+        <div class="panel">
+          <div class="section-title">Step 1 · 分段理解与高光片段提取</div>
+          <div class="section-sub">先看原视频，再看每个 segment 的双语理解、动作链、场景观察，以及高光窗口是否已经提取完成。</div>
+          <video id="step1SourcePlayer" class="hero-video" controls preload="metadata" src="${esc(video.media_url || '')}"></video>
+          <div class="cards">
+            <div class="stat"><div class="k">Segments</div><div class="v">${segs.length}</div></div>
+            <div class="stat"><div class="k">Video Duration</div><div class="v">${fmtSec(video.duration_s || 0)}</div></div>
+            <div class="stat"><div class="k">Scene Cuts</div><div class="v">${safeArray(bundle.scene_cuts_s).length}</div></div>
+            <div class="stat"><div class="k">Highlights</div><div class="v">${segs.filter((seg) => !!seg.primary_highlight).length}</div></div>
+          </div>
+          <div style="margin-top:12px;">${step1Notice}</div>
+        </div>
+        <div class="panel">
+          <div class="section-title">Segment Cards</div>
+          <div class="section-sub">逐段查看 caption、动作、场景、高光、最小动作区间与模板适配提示。</div>
+          <div class="list">
+            ${segs.map(renderSegmentCard).join('')}
+          </div>
+        </div>
+      `;
+      attachLoopPreviews(root);
+    }
+
+    function renderSegmentCard(seg) {
+      const editor = seg.editor_mvp || {};
+      const ph = seg.primary_highlight || null;
+      const minimalAction = ph && ph.minimal_action_window ? ph.minimal_action_window : null;
+      const editorialRisk = ph && ph.editorial_risk ? ph.editorial_risk : null;
+      const templateScores = seg.template_segment_scores || {};
+      const previewUrl = seg.source_video_url || '';
+      const loopStart = Number(ph ? (ph.global_start_s || ph.start_s || 0) : (seg.global_start_s || 0));
+      const loopEnd = Number(ph ? (ph.global_end_s || ph.end_s || 0) : (seg.global_end_s || 0));
+      const previewLabel = ph ? 'Highlight Preview' : 'Source Segment Preview';
+      const previewTime = `${fmtSec(loopStart)} - ${fmtSec(loopEnd)}`;
+      const highlightPreviewBlock = previewUrl ? `
+        <div class="preview-block">
+          <div class="preview-head">
+            <span>${esc(previewLabel)}</span>
+            <span>${esc(previewTime)}</span>
+          </div>
+          <video class="preview-video loop-preview" src="${esc(previewUrl)}" autoplay muted playsinline preload="metadata"
+            data-loop-start="${loopStart}" data-loop-end="${loopEnd}" data-title="${esc(previewLabel)} ${esc(previewTime)}"></video>
+        </div>
+      ` : (safeArray(seg.frame_urls).length
+        ? `<div class="thumbs">${safeArray(seg.frame_urls).slice(0, 3).map((url) => `<img src="${esc(url)}" alt="frame" />`).join('')}</div>`
+        : `<div class="preview-block"><div class="preview-empty">暂无高光或片段预览</div></div>`);
+      const actionLoopStart = Number(minimalAction ? (minimalAction.global_start_s || minimalAction.start_s || loopStart) : 0);
+      const actionLoopEnd = Number(minimalAction ? (minimalAction.global_end_s || minimalAction.end_s || loopEnd) : 0);
+      const actionPreviewTime = minimalAction ? `${fmtSec(actionLoopStart)} - ${fmtSec(actionLoopEnd)}` : '未提供';
+      const actionPreviewBlock = previewUrl ? `
+        <div class="preview-block">
+          <div class="preview-head">
+            <span>Minimal Action Preview</span>
+            <span>${esc(actionPreviewTime)}</span>
+          </div>
+          ${minimalAction ? `
+            <video class="preview-video loop-preview" src="${esc(previewUrl)}" autoplay muted playsinline preload="metadata"
+              data-loop-start="${actionLoopStart}" data-loop-end="${actionLoopEnd}" data-title="${esc(`Minimal Action Preview ${actionPreviewTime}`)}"></video>
+          ` : `<div class="preview-empty">暂无最小动作区间</div>`}
+        </div>
+      ` : `<div class="preview-block"><div class="preview-empty">暂无最小动作区间预览</div></div>`;
+      const modelBreakdown = ph && ph.model_score_breakdown ? ph.model_score_breakdown : null;
+      const renderFormulaLine = (line) => {
+        const raw = String(line || '');
+        const finalParts = raw.match(/^final_fit_score = base_sum\(([+-]?\d+(?:\.\d+)?)\)\s+\+\s+candidate_bonus\(([+-]?\d+(?:\.\d+)?)\)\s+\+\s+role_bonus\(([+-]?\d+(?:\.\d+)?)\)\s+-\s+risk_penalty\(([+-]?\d+(?:\.\d+)?)\)\s+=\s+([+-]?\d+(?:\.\d+)?)/);
+        if (finalParts) {
+          return `
+            <div class="formula-line">
+              <span class="formula-key">final_fit_score</span> =
+              <span class="formula-key">base_sum</span>(<span class="formula-contrib">${esc(finalParts[1])}</span>)
+              +
+              <span class="formula-key">candidate_bonus</span>(<span class="formula-weight">${esc(finalParts[2])}</span>)
+              +
+              <span class="formula-key">role_bonus</span>(<span class="formula-weight">${esc(finalParts[3])}</span>)
+              -
+              <span class="formula-key">risk_penalty</span>(<span class="formula-weight">${esc(finalParts[4])}</span>)
+              =
+              <span class="formula-contrib">${esc(finalParts[5])}</span>
+            </div>
+          `;
+        }
+        const displayParts = raw.match(/^display_score_100 = clamp\(final_fit_score, 0, 1\) x 100 = ([+-]?\d+(?:\.\d+)?)/);
+        if (displayParts) {
+          return `
+            <div class="formula-line">
+              <span class="formula-key">display_score_100</span> =
+              <span class="formula-key">clamp(final_fit_score, 0, 1)</span>
+              x 100 =
+              <span class="formula-contrib">${esc(displayParts[1])}</span>
+            </div>
+          `;
+        }
+        const parts = raw.match(/^([^:]+):\s*([+-]?\d+(?:\.\d+)?)\s*x\s*([+-]?\d+(?:\.\d+)?)\s*=\s*([+-]?\d+(?:\.\d+)?)/);
+        if (!parts) return `<div class="formula-note">${esc(raw)}</div>`;
+        return `
+          <div class="formula-line">
+            <span class="formula-key">${esc(parts[1])}</span>:
+            <span class="formula-weight">${esc(parts[2])}</span>
+            x
+            <span class="formula-value">${esc(parts[3])}</span>
+            =
+            <span class="formula-contrib">${esc(parts[4])}</span>
+          </div>
+        `;
+      };
+      const modelBreakdownBlock = modelBreakdown ? `
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th colspan="2">内部高光评分拆解</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>raw_model_score<br/><span style="color:#5f7c9a;font-size:12px;">综合分</span></td><td>${esc(Number(ph.raw_model_score || 0).toFixed(3))}</td></tr>
+              <tr><td>outcome_payoff<br/><span style="color:#5f7c9a;font-size:12px;">结果兑现度</span></td><td>${esc(Number(modelBreakdown.outcome_payoff || 0).toFixed(3))}</td></tr>
+              <tr><td>action_intensity<br/><span style="color:#5f7c9a;font-size:12px;">动作强度</span></td><td>${esc(Number(modelBreakdown.action_intensity || 0).toFixed(3))}</td></tr>
+              <tr><td>narrative_completeness<br/><span style="color:#5f7c9a;font-size:12px;">叙事完整性</span></td><td>${esc(Number(modelBreakdown.narrative_completeness || 0).toFixed(3))}</td></tr>
+              <tr><td>visual_distinctiveness<br/><span style="color:#5f7c9a;font-size:12px;">视觉独特性</span></td><td>${esc(Number(modelBreakdown.visual_distinctiveness || 0).toFixed(3))}</td></tr>
+              <tr><td>emotional_value<br/><span style="color:#5f7c9a;font-size:12px;">情绪 / 反应价值</span></td><td>${esc(Number(modelBreakdown.emotional_value || 0).toFixed(3))}</td></tr>
+              <tr><td>editability<br/><span style="color:#5f7c9a;font-size:12px;">可剪辑性</span></td><td>${esc(Number(modelBreakdown.editability || 0).toFixed(3))}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      ` : '';
+      const editorialRiskBlock = editorialRisk ? `
+        <div class="notice risk-card">
+          <strong>Editorial Risk</strong><br/>
+          <span style="color:#5f7c9a;">Has Issue</span>: ${esc(editorialRisk.present ? 'Yes' : 'No')}<br/>
+          <span style="color:#5f7c9a;">Types</span>:
+          <div class="risk-tags">
+            ${(editorialRisk.present ? safeArray(editorialRisk.types) : []).map((v) => `<span class="risk-tag">${esc(v)}</span>`).join('') || `<span class="risk-tag">${esc(editorialRisk.present ? '—' : 'None')}</span>`}
+          </div>
+          <div style="margin-top:10px;color:#5f7c9a;font-size:12px;">
+            ${editorialRisk.present ? '高光里检测到后续剪辑复用时需要注意的问题。' : '当前高光未检测到明显的剪辑风险问题。'}
+          </div>
+        </div>
+      ` : `<div class="notice risk-card"><strong>Editorial Risk</strong><br/><span style="color:#5f7c9a;">Has Issue</span>: Unknown<div style="margin-top:10px;color:#5f7c9a;font-size:12px;">当前结果包尚未提供高光风险诊断。</div></div>`;
+      const templateScoreBlock = ['MVP-01', 'MVP-02', 'MVP-03'].some((key) => templateScores[key]) ? `
+        <div class="template-score-row">
+          ${['MVP-01', 'MVP-02', 'MVP-03'].map((key) => {
+            const row = templateScores[key] || null;
+            if (!row) return '';
+            const formulaLines = safeArray(row.formula_lines);
+            const mathLines = formulaLines.filter((line) => String(line || '').includes('=')).map(renderFormulaLine).join('');
+            const noteLines = formulaLines.filter((line) => !String(line || '').includes('=')).map((line) => `<div class="formula-note">${esc(line)}</div>`).join('');
+            return `
+              <div class="template-score-pill">
+                <span>${esc(`${key}模板下片段分数=${Number(row.score_100 || 0).toFixed(1)}`)}</span>
+                <div class="template-score-tip">
+                  <div class="tip-title">${esc(key)} Segment Fit</div>
+                  <div class="tip-line"><strong>Role Hint</strong>: ${esc(row.role_hint || '—')}</div>
+                  ${row.role_reason ? `<div class="tip-line"><strong>Role Reason</strong>: ${esc(row.role_reason)}</div>` : ''}
+                  ${mathLines}
+                  ${noteLines}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+      const highlightMeta = ph ? `
+        <div class="grid" style="margin-top:12px;">
+          <div class="kv"><div class="k">Highlight Range</div><div class="v">${fmtSec(ph.global_start_s || ph.start_s || 0)} - ${fmtSec(ph.global_end_s || ph.end_s || 0)}</div></div>
+          <div class="kv"><div class="k">Highlight Duration</div><div class="v">${esc(Number(ph.duration_s || 0).toFixed(2))}s</div></div>
+          <div class="kv"><div class="k">Raw Score</div><div class="v">${esc(Number(ph.raw_model_score || 0).toFixed(3))}</div></div>
+          <div class="kv"><div class="k">Highlight Title</div><div class="v">${esc(ph.title || '')}</div></div>
+        </div>
+        <div class="notice" style="margin-top:10px;">
+          <strong>Highlight Reasoning</strong><br/>${esc(ph.reason || '')}
+        </div>
+        ${templateScoreBlock}
+        ${modelBreakdownBlock}
+      ` : '<div class="chips"><span class="chip">No highlight window</span></div>';
+      return `
+        <div class="card">
+          <div class="row">
+            <strong>${esc(editor.seg_id || seg.segment_id || '')}</strong>
+            <span class="mono">${fmtSec(seg.global_start_s || 0)} - ${fmtSec(seg.global_end_s || 0)}</span>
+          </div>
+          <div style="margin-top:10px; font-size:13px; line-height:1.55;">${esc(seg.summary || '')}</div>
+          <div class="grid">
+            <div class="kv"><div class="k">Subject</div><div class="v">${esc(editor.primary_subject || '')}</div></div>
+            <div class="kv"><div class="k">Shot</div><div class="v">${esc(editor.shot_size_mvp || seg.shot_size || '')}</div></div>
+            <div class="kv"><div class="k">Actions</div><div class="v">${esc(safeArray(seg.actions).slice(0, 5).join(' / '))}</div></div>
+            <div class="kv"><div class="k">Scene</div><div class="v">${esc(safeArray(seg.scene).slice(0, 3).join(' / '))}</div></div>
+            <div class="kv"><div class="k">Action Peak (Global)</div><div class="v">${fmtSec(editor.action_peak_global_s || (Number(seg.global_start_s || 0) + Number(editor.action_peak_s || 0)))}<br/>${esc(editor.action_peak_reason || '')}</div></div>
+            <div class="kv"><div class="k">Understanding</div><div class="v">${esc(seg.primary_understanding_source || '')}</div></div>
+          </div>
+          <div class="chips">
+            ${safeArray(seg.subjects).slice(0, 4).map((v) => `<span class="chip">${esc(v)}</span>`).join('')}
+            ${safeArray(seg.events).slice(0, 4).map((v) => `<span class="chip">${esc(v)}</span>`).join('')}
+          </div>
+          <div class="segment-actions">
+            <button class="action-btn" onclick="window.__jumpSource(${Number(seg.global_start_s || 0)}, '#step1SourcePlayer')">跳到片段</button>
+            <button class="action-btn secondary" onclick="window.__jumpSource(${Number(ph ? (ph.global_start_s || ph.start_s || 0) : (Number(seg.global_start_s || 0) + Number(editor.action_peak_s || 0)))}, '#step1SourcePlayer')">跳到高光 / Peak</button>
+            ${minimalAction ? `<button class="action-btn secondary" onclick="window.__jumpSource(${actionLoopStart}, '#step1SourcePlayer')">跳到最小动作</button>` : ''}
+          </div>
+          <div class="segment-media-row">
+            ${highlightPreviewBlock}
+            ${actionPreviewBlock}
+            ${editorialRiskBlock}
+          </div>
+          ${highlightMeta}
+        </div>
+      `;
+    }
+
+    function renderStep2() {
+      const root = document.getElementById('step2');
+      const bundle = state.bundle || {};
+      const emb = bundle.embeddings || {};
+      root.innerHTML = `
+        <div class="panel">
+          <div class="section-title">Step 2 · Embedding 封存展示</div>
+          <div class="section-sub">公网静态版不提供在线 embedding 查询与数据库检索，只展示归档状态和基础信息。</div>
+          <div class="cards">
+            <div class="stat"><div class="k">Public Mode</div><div class="v" style="font-size:15px;">Static Archive</div></div>
+            <div class="stat"><div class="k">Embedding DB</div><div class="v" style="font-size:15px;">${esc(emb.resolved_path ? 'Archived' : 'Not bundled')}</div></div>
+            <div class="stat"><div class="k">Segments</div><div class="v">${safeArray(bundle.segments).length}</div></div>
+            <div class="stat"><div class="k">Highlights</div><div class="v">${safeArray(bundle.segments).filter((seg) => !!seg.primary_highlight).length}</div></div>
+          </div>
+          <div class="notice warn" style="margin-top:12px;">
+            出于公网静态部署限制，Step 2 已封存：
+            不提供文本转 embedding、DuckDB 在线检索、实时相似度搜索。
+            如需检索，请回到内网服务版浏览器。
+          </div>
+        </div>
+        <div class="panel">
+          <div class="section-title">封存信息 / Archive Metadata</div>
+          <div class="grid">
+            <div class="kv"><div class="k">Embedding DB Path</div><div class="v">${esc(emb.resolved_path ? 'Archived in package' : '-')}</div></div>
+            <div class="kv"><div class="k">Index Schema</div><div class="v">${esc(bundle.schema_version || '-')}</div></div>
+            <div class="kv"><div class="k">Source Schema</div><div class="v">${esc(bundle.source_schema_version || '-')}</div></div>
+            <div class="kv"><div class="k">Config</div><div class="v">Hidden in public build</div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep3() {
+      const root = document.getElementById('step3');
+      const bundle = state.bundle || {};
+      const tr = bundle.template_renderings || {};
+      const scores = safeArray(tr.scores);
+      const analysis = tr.analysis || {};
+      const recommendation = ((analysis.recommendation || {}).recommended_template_id
+        ? scores.find((row) => String(row.template_id || '') === String((analysis.recommendation || {}).recommended_template_id || ''))
+        : null) || scores[0] || null;
+      const trace = safeArray((analysis.decision_trace && analysis.decision_trace.length) ? analysis.decision_trace : bundle.analysis_trace);
+      const videoJudge = analysis.video_level_judgement || {};
+      const rec = analysis.recommendation || {};
+      const segments = safeArray(bundle.segments).slice().sort((a, b) => Number((b.editor_mvp || {}).total_score || 0) - Number((a.editor_mvp || {}).total_score || 0));
+      root.innerHTML = `
+        <div class="panel">
+          <div class="section-title">Step 3 · 片段整理合成分析</div>
+          <div class="section-sub">这里展示三种骨架的匹配判断、推荐理由、候选片段和结构化 reasoning summary。</div>
+          ${recommendation ? `
+            <div class="notice ok">当前推荐骨架：<strong>${esc((rec.recommended_template_id || recommendation.template_id || ''))} ${esc(recommendation.label || '')}</strong>。评分 ${esc(rec.recommendation_score || recommendation.score || '')}，理由：${esc(rec.recommendation_reason || recommendation.reason || '')}</div>
+          ` : `<div class="notice warn">当前没有模板评分结果。</div>`}
+          <div class="cards" style="margin-top:12px;">
+            <div class="stat"><div class="k">Provider</div><div class="v" style="font-size:15px;">Hidden</div></div>
+            <div class="stat"><div class="k">Content Type</div><div class="v" style="font-size:15px;">${esc(videoJudge.content_type || '-')}</div></div>
+            <div class="stat"><div class="k">Story Potential</div><div class="v">${videoJudge.story_potential != null && videoJudge.story_potential !== '' ? esc(Number(videoJudge.story_potential).toFixed(2)) : '-'}</div></div>
+            <div class="stat"><div class="k">Highlight Density</div><div class="v">${videoJudge.highlight_density != null && videoJudge.highlight_density !== '' ? esc(Number(videoJudge.highlight_density).toFixed(2)) : '-'}</div></div>
+            <div class="stat"><div class="k">Atmosphere Strength</div><div class="v">${videoJudge.atmosphere_strength != null && videoJudge.atmosphere_strength !== '' ? esc(Number(videoJudge.atmosphere_strength).toFixed(2)) : '-'}</div></div>
+          </div>
+          <div class="grid" style="margin-top:12px;">
+            <div class="kv"><div class="k">Core Subject</div><div class="v">${esc(videoJudge.core_subject || '-')}</div></div>
+            <div class="kv"><div class="k">Main Editing Risk</div><div class="v">${esc(videoJudge.editing_risk || analysis.error || '-')}</div></div>
+            <div class="kv"><div class="k">Opening Strategy</div><div class="v">${esc(rec.opening_strategy || '-')}</div></div>
+            <div class="kv"><div class="k">Middle Strategy</div><div class="v">${esc(rec.middle_strategy || '-')}</div></div>
+            <div class="kv"><div class="k">Ending Strategy</div><div class="v">${esc(rec.ending_strategy || '-')}</div></div>
+            <div class="kv"><div class="k">Secondary Template</div><div class="v">${esc(rec.secondary_template_id || '-')}</div></div>
+          </div>
+          <div class="split" style="margin-top:12px;">
+            <div>
+              <div class="section-title" style="font-size:16px;">Decision Trace</div>
+              <div class="trace">${trace.map((row) => `<div class="trace-item"><h4>${esc(row.title || '')}</h4><p>${esc(row.detail || '')}</p></div>`).join('')}</div>
+            </div>
+            <div>
+              <div class="section-title" style="font-size:16px;">骨架评分 / Template Scoreboard</div>
+              <div class="trace">
+                ${scores.map((row) => `
+                  <div class="score-card ${recommendation && recommendation.template_id === row.template_id ? 'recommended' : ''}">
+                    <div class="row">
+                      <strong>${esc(row.template_id || '')} ${esc(row.label || '')}</strong>
+                      <span class="score-badge">Score ${esc(row.score)}</span>
+                    </div>
+                    <div style="margin-top:10px; font-size:13px; line-height:1.55;">${esc(row.why_fit || row.reason || '')}</div>
+                    ${(safeArray(row.strengths).length || safeArray(row.risks).length || safeArray(row.candidate_segments).length) ? `
+                      <div class="grid" style="margin-top:12px;">
+                        <div class="kv"><div class="k">Strengths</div><div class="v">${esc(safeArray(row.strengths).join(' / ') || '-')}</div></div>
+                        <div class="kv"><div class="k">Risks</div><div class="v">${esc(safeArray(row.risks).join(' / ') || '-')}</div></div>
+                      </div>
+                      <div class="chips" style="margin-top:10px;">
+                        ${safeArray(row.candidate_segments).map((segId) => `<span class="chip">${esc(segId)}</span>`).join('')}
+                      </div>
+                    ` : ''}
+                    ${safeArray(row.segment_reasoning).length ? `
+                      <div class="table-wrap" style="margin-top:12px;max-height:220px;">
+                        <table class="table">
+                          <thead>
+                            <tr>
+                              <th>Segment</th>
+                              <th>Role</th>
+                              <th>Reasoning Summary</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${safeArray(row.segment_reasoning).map((item) => `
+                              <tr>
+                                <td>${esc(item.segment_id || '')}</td>
+                                <td>${esc(item.role || '')}</td>
+                                <td>${esc(item.reason || '')}</td>
+                              </tr>
+                            `).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="section-title">候选片段评分表 / Segment Ranking</div>
+          <div class="section-sub">按照 editor_mvp.total_score 排序，方便理解哪些素材更容易进入骨架拼接。</div>
+          <div class="table-wrap segment-ranking-wrap">
+            <table class="table">
+              <thead><tr><th>Seg</th><th>Time</th><th>Subject</th><th>Shot</th><th>Score</th><th>Action Peak</th></tr></thead>
+              <tbody>
+                ${segments.map((seg) => {
+                  const editor = seg.editor_mvp || {};
+                  return `<tr>
+                    <td>${esc(editor.seg_id || seg.segment_id || '')}</td>
+                    <td>${fmtSec(seg.global_start_s || 0)} - ${fmtSec(seg.global_end_s || 0)}</td>
+                    <td>${esc(editor.primary_subject || '')}</td>
+                    <td>${esc(editor.shot_size_mvp || '')}</td>
+                    <td>${esc(editor.total_score || '')} / sev ${esc(editor.quality_sev || '')}</td>
+                    <td>${fmtSec(editor.action_peak_global_s || (Number(seg.global_start_s || 0) + Number(editor.action_peak_s || 0)))}<br/>${esc(editor.action_peak_reason || '')}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function getSelectedTemplateOutput() {
+      const tr = (state.bundle || {}).template_renderings || {};
+      const outputs = safeArray(tr.outputs);
+      if (!outputs.length) return null;
+      if (!state.templateId) state.templateId = tr.recommended_template_id || outputs[0].template_id || '';
+      return outputs.find((o) => String(o.template_id || '') === String(state.templateId || '')) || outputs[0];
+    }
+
+    function renderTimelineBars(nodes, totalDuration, kind) {
+      const duration = Math.max(0.001, Number(totalDuration || 0));
+      let cursor = 0;
+      return nodes.map((node, idx) => {
+        if (kind === 'source') {
+          const start = Number(node.source_global_in_s || 0);
+          const end = Math.max(start, Number(node.source_global_out_s || start));
+          const left = Math.max(0, Math.min(100, (start / duration) * 100));
+          const width = Math.max(2, Math.min(100 - left, ((end - start) / duration) * 100));
+          return `<div class="timeline-bar" style="left:${left}%;width:${width}%;" onclick="window.__jumpSource(${start}, '#step4SourcePlayer')">${esc(node.role || `Node ${idx + 1}`)}</div>`;
+        }
+        const seqStart = cursor;
+        const seqEnd = seqStart + Number(node.duration_s || 0);
+        cursor = seqEnd;
+        const left = Math.max(0, Math.min(100, (seqStart / duration) * 100));
+        const width = Math.max(2, Math.min(100 - left, ((seqEnd - seqStart) / duration) * 100));
+        return `<div class="sequence-bar" style="left:${left}%;width:${width}%;">${esc(node.role || `Node ${idx + 1}`)}</div>`;
+      }).join('');
+    }
+
+    function renderAudioTrack(waveform, kind, duration, fadeoutS = 0) {
+      const wf = waveform || {};
+      const bins = safeArray(wf.bins);
+      if (!bins.length) {
+        return `<div class="audio-track-empty">暂无音频波形数据</div>`;
+      }
+      const bars = bins.map((v) => {
+        const h = Math.max(8, Math.min(100, Math.round(Number(v || 0) * 100)));
+        return `<div class="audio-bar" style="height:${h}%"></div>`;
+      }).join('');
+      const totalDuration = Number(wf.duration_s || duration || 0);
+      const fadeoutDuration = Math.max(0, Number(fadeoutS || 0));
+      const fadePct = totalDuration > 0 && fadeoutDuration > 0 ? Math.max(0, Math.min(100, (fadeoutDuration / totalDuration) * 100)) : 0;
+      return `
+        <div class="audio-track ${kind === 'output' ? 'output' : ''}">
+          <div class="audio-bars">${bars}</div>
+          ${kind === 'output' && fadePct > 0 ? `<div class="audio-fade-zone" style="width:${fadePct}%;"></div>` : ''}
+        </div>
+        <div class="audio-meta">
+          <span>${kind === 'output' ? '合成片音频波形 / Output Audio Waveform' : '原视频音频波形 / Source Audio Waveform'}</span>
+          <span>${fmtSec(totalDuration)}${kind === 'output' && fadeoutDuration > 0 ? ` · Fadeout ${fmtSec(fadeoutDuration)}` : ''}</span>
+        </div>
+      `;
+    }
+
+    function renderStep4() {
+      const root = document.getElementById('step4');
+      const bundle = state.bundle || {};
+      const tr = bundle.template_renderings || {};
+      const outputs = safeArray(tr.outputs);
+      const selected = getSelectedTemplateOutput();
+      const sourceVideo = bundle.video || {};
+      const nodes = safeArray((((selected || {}).edl) || {}).nodes);
+      const finalDuration = Number((selected || {}).duration_s || 0);
+      const music = (((selected || {}).music_generation) || {});
+      const audioSelection = music.selection || {};
+      root.innerHTML = `
+        <div class="panel">
+          <div class="section-title">Step 4 · 剪辑合成与 EDL</div>
+          <div class="section-sub">查看最终合成视频、EDL 节点和从原始视频中提取素材的位置关系。点击时间条可直接跳原视频。</div>
+          <div class="template-select">
+            ${outputs.map((out) => `
+              <button class="template-pill ${selected && selected.template_id === out.template_id ? 'active' : ''}" data-template-id="${esc(out.template_id || '')}">
+                <div class="step-name">${esc(out.template_id || '')} ${esc(out.label || '')}</div>
+                <div class="step-desc">${fmtSec(out.duration_s || 0)} · ${esc(out.node_count || 0)} nodes</div>
+              </button>`).join('')}
+          </div>
+          ${selected ? `
+            <div style="margin-top:14px;"><video id="step4SourcePlayer" class="hero-video step4-video" controls preload="metadata" src="${esc(sourceVideo.media_url || '')}"></video></div>
+            <div class="timeline-wrap">
+              <div class="section-title" style="font-size:16px;">原视频取材时间轴 / Source Timeline Mapping</div>
+              <div class="timeline-scale"><span class="scale-left">00:00:00.00</span><span class="scale-right">${fmtSec(sourceVideo.duration_s || 0)}</span></div>
+              <div class="source-track">${renderTimelineBars(nodes, Number(sourceVideo.duration_s || 0), 'source')}</div>
+              <div class="section-sub" style="margin:14px 0 8px;">合成片内部顺序时间轴 / Output Sequence Timeline</div>
+              <div class="timeline-scale"><span class="scale-left">00:00:00.00</span><span class="scale-right">${fmtSec(finalDuration)}</span></div>
+              <div class="sequence-track">${renderTimelineBars(nodes, finalDuration, 'sequence')}</div>
+              ${renderAudioTrack(selected.audio_waveform, 'output', finalDuration, Number(audioSelection.trim_fadeout_s || 0))}
+            </div>
+            <div style="margin-top:14px;"><video class="final-video step4-video" controls preload="metadata" src="${esc(selected.video_url || '')}"></video></div>
+          ` : `<div class="notice warn" style="margin-top:14px;">当前没有模板输出可展示。</div>`}
+        </div>
+        <div class="panel">
+          <div class="section-title">EDL Nodes</div>
+          <div class="section-sub">逐节点展示剪辑角色、原视频取材位置、局部 in/out、action peak 和对应片段摘要。</div>
+          <div class="edl-list">
+            ${nodes.map((node) => `
+              <div class="edl-node">
+                <div class="row"><strong>${esc(node.role || '')}</strong><span class="mono">${fmtSec(node.source_global_in_s || 0)} - ${fmtSec(node.source_global_out_s || 0)}</span></div>
+                <div class="edl-grid">
+                  <div class="kv"><div class="k">Segment</div><div class="v">${esc(node.segment_id || '')}</div></div>
+                  <div class="kv"><div class="k">Source Local</div><div class="v">${fmtSec(node.local_in_s || 0)} - ${fmtSec(node.local_out_s || 0)}</div></div>
+                  <div class="kv"><div class="k">Source Global</div><div class="v">${fmtSec(node.source_global_in_s || 0)} - ${fmtSec(node.source_global_out_s || 0)}</div></div>
+                  <div class="kv"><div class="k">Action Peak</div><div class="v">${fmtSec(node.action_peak_s || 0)}</div></div>
+                </div>
+                <div class="edl-summary">${esc(node.summary || '')}</div>
+                <div class="segment-actions"><button class="action-btn" onclick="window.__jumpSource(${Number(node.source_global_in_s || 0)}, '#step4SourcePlayer')">跳到原视频来源</button></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      root.querySelectorAll('.template-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.templateId = btn.dataset.templateId || '';
+          renderStep4();
+        });
+      });
+    }
+
+    function attachLoopPreviews(root) {
+      root.querySelectorAll('video.loop-preview').forEach((video) => {
+        const start = Number(video.dataset.loopStart || 0);
+        const end = Number(video.dataset.loopEnd || 0);
+        bindLoopRange(video, start, end, true);
+        video.addEventListener('click', () => {
+          openLightbox(video.currentSrc || video.src, video.dataset.title || 'Preview', start, end);
+        });
+      });
+    }
+
+    async function loadBundle() {
+      if (!sourceVideoInput.files[0]) throw new Error('请先选择原始视频文件');
+      if (!resultZipInput.files[0]) throw new Error('请先选择结果 zip 包');
+      if (!window.JSZip) throw new Error('JSZip 加载失败，请检查公网 CDN 访问');
+
+      revokeObjectUrls();
+      state.sourceVideoFile = sourceVideoInput.files[0];
+      const zipFile = resultZipInput.files[0];
+      loadStatus.className = 'notice warn';
+      loadStatus.textContent = '正在解析 zip 包并构建静态结果页，请稍候...';
+
+      state.zip = await JSZip.loadAsync(zipFile);
+      state.zipEntries = Object.entries(state.zip.files)
+        .filter(([, entry]) => !entry.dir)
+        .map(([name, entry]) => ({ norm: normalizePath(name), entry }));
+
+      const indexObj = await findIndexJson();
+      state.bundle = await buildBundle(indexObj);
+      state.templateId = getRecommendedTemplateId();
+      metaLine.textContent = `${state.sourceVideoFile.name} | ${fmtSec((state.bundle.video || {}).duration_s || 0)} | segments=${safeArray(state.bundle.segments).length}`;
+
+      renderStepNav();
+      renderStep1();
+      renderStep2();
+      renderStep3();
+      renderStep4();
+      loadStatus.className = 'notice ok';
+      loadStatus.textContent = `加载完成：${state.sourceVideoFile.name} + ${zipFile.name}`;
+      setStep(1);
+    }
+
+    function resetAll() {
+      revokeObjectUrls();
+      state.bundle = null;
+      state.templateId = '';
+      state.zip = null;
+      state.zipEntries = [];
+      sourceVideoInput.value = '';
+      resultZipInput.value = '';
+      loadStatus.className = 'notice warn';
+      loadStatus.textContent = '公网静态版不提供在线 embedding 检索。Step 2 仅展示数据库归档信息与封存说明。';
+      loaderPage.style.display = 'grid';
+      loaderPage.classList.add('active');
+      document.querySelectorAll('.page').forEach((el) => {
+        if (el.id !== 'loader') {
+          el.classList.remove('active');
+          el.innerHTML = '';
+        }
+      });
+      stepNav.innerHTML = '';
+    }
+
+    loadBtn.addEventListener('click', () => {
+      loadBundle().catch((err) => {
+        loadStatus.className = 'notice warn';
+        loadStatus.textContent = `加载失败：${err.message || err}`;
+      });
+    });
+    resetBtn.addEventListener('click', resetAll);
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (ev) => {
+      if (ev.target === lightbox) closeLightbox();
+    });
+    window.__jumpSource = jumpToSource;
+  </script>
+</body>
+</html>

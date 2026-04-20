@@ -1,0 +1,89 @@
+{
+  "risk_penalties": {
+    "blocked": 1.0,
+    "severe": 0.45,
+    "moderate": 0.25
+  },
+  "candidate_rank_bonus": {
+    "start": 0.18,
+    "step": 0.03,
+    "min": 0.0
+  },
+  "role_bonus": {
+    "match": 0.14
+  },
+  "templates": {
+    "MVP-01": {
+      "base_weights": {
+        "narrative": 0.24,
+        "outcome": 0.18,
+        "emotion": 0.16,
+        "editability": 0.16,
+        "highlight": 0.14,
+        "raw_model": 0.12
+      },
+      "diversity_weight": 0.45,
+      "node_extra_weights": {
+        "opening": {
+          "narrative": 0.10,
+          "editability": 0.06
+        },
+        "middle": {
+          "outcome": 0.14,
+          "action": 0.10
+        },
+        "ending": {
+          "emotion": 0.14,
+          "visual": 0.10
+        }
+      }
+    },
+    "MVP-02": {
+      "base_weights": {
+        "action": 0.28,
+        "outcome": 0.22,
+        "editability": 0.18,
+        "highlight": 0.16,
+        "raw_model": 0.10,
+        "visual": 0.06
+      },
+      "diversity_weight": 0.70,
+      "node_extra_weights": {
+        "opening": {
+          "action": 0.16,
+          "outcome": 0.12
+        },
+        "sequence": {
+          "action": 0.18,
+          "editability": 0.12,
+          "outcome": 0.08
+        }
+      }
+    },
+    "MVP-03": {
+      "base_weights": {
+        "visual": 0.28,
+        "emotion": 0.20,
+        "editability": 0.16,
+        "highlight": 0.14,
+        "raw_model": 0.12,
+        "narrative": 0.10
+      },
+      "diversity_weight": 0.35,
+      "node_extra_weights": {
+        "opening": {
+          "visual": 0.18,
+          "emotion": 0.08
+        },
+        "middle": {
+          "visual": 0.16,
+          "emotion": 0.10
+        },
+        "ending": {
+          "emotion": 0.18,
+          "visual": 0.12
+        }
+      }
+    }
+  }
+}
